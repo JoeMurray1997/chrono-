@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chrono</title>
+<meta name="claude:search" content="Chrono is a daily five-question history quiz for friends, in the spirit of MapTap and Wordle. Players guess the year of an event, answer who, why and order questions plus a flashback to an earlier round, then copy an emoji score to share. Each week follows a themed arc with a review day, and an optional story explains each round, on a lapis blue and gold design.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0f29);--ink:light-dark(#10142a,#eef1ff);--mute:light-dark(#5a607a,#a9b0cf);--card:light-dark(#f2f4fb,#141a3a);--line:light-dark(#dbe0f0,#2a336a);--lapis:#1f3fbf;--lapis2:light-dark(#1f3fbf,#3a5cf0);--gold:#f2b705;--ok:light-dark(#11805a,#43d39a);--bad:light-dark(#c2362b,#ff7f73)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;line-height:1.08;margin:0}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 18px}
+.tag{font-size:14px;font-weight:600;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+claude-header{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 18px;background:var(--lapis);color:#fff;--claude-color:#fff;--claude-background:rgba(255,255,255,.12)}
+.brand{font-family:Cinzel,Georgia,serif;font-weight:800;font-size:22px;letter-spacing:.03em;color:var(--gold);margin-right:auto}
+.hero{background:var(--lapis);color:#fff;padding:14px 0 92px}
+.hero .k{color:#cfd7ff;font-weight:600;font-size:15px}
+.hero h1{font-size:clamp(32px,6.4vw,50px);margin-top:6px}
+.hero .sub{color:#dfe5ff;margin:8px 0 0}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:18px}
+.dot{text-align:center;font-size:13px;color:#c9d2ff}
+.dot i{display:block;height:10px;border-radius:5px;background:rgba(255,255,255,.2);margin-bottom:6px}
+.dot.done i{background:var(--gold)}
+.dot.now{color:#fff;font-weight:700}
+.dot.now i{background:rgba(255,255,255,.55);box-shadow:0 0 0 2px var(--gold)}
+</style>
+<claude-header><span class="brand">Chrono</span></claude-header>
+<header class="hero">
+  <div class="wrap">
+    <div class="k" id="kicker">Daily history, five questions a day</div>
+    <h1 id="theme">Chrono</h1>
+    <p class="sub" id="sub">Guess the year, answer four more, share your score.</p>
+    <div class="week" id="week"></div>
+  </div>
+</header>
+
+<style>
+.card{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:22px;margin-top:-72px;position:relative;box-shadow:0 22px 44px -28px rgba(10,20,90,.55)}
+.top{display:flex;justify-content:space-between;gap:10px;margin-bottom:12px}
+.big{font-size:clamp(26px,5vw,36px)}
+.q{font-family:inherit;font-size:21px;font-weight:700;line-height:1.3;margin:4px 0 16px}
+.mute{color:var(--mute)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;border:0;background:var(--lapis2);color:#fff;font-weight:700;font-size:17px}
+.btn.gold{background:var(--gold);color:#1a1300}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn[disabled]{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:10px;align-items:center;text-align:left;width:100%;min-height:52px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:17px}
+.opt b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--bg);border:1px solid var(--line);font-size:15px}
+.opt.on b{background:var(--lapis2);color:#fff;border-color:var(--lapis2)}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
+.yr{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin-top:16px}
+.yr input{font:inherit;font-size:24px;font-weight:700;width:8ch;min-height:54px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.seg{display:flex;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{min-width:64px;min-height:50px;border:0;background:var(--card);color:var(--ink);font-weight:700}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.err{color:var(--bad);font-weight:600;margin:8px 0 0}
+.res{display:inline-block;font-weight:700;padding:4px 12px;border-radius:999px;background:var(--card)}
+.res.full{background:var(--ok);color:#fff}.res.part{background:var(--gold);color:#1a1300}.res.zero{background:var(--bad);color:#fff}
+.tl{position:relative;height:76px;margin:18px 6px 6px}
+.tl::before{content:"";position:absolute;left:0;right:0;top:38px;height:4px;border-radius:2px;background:var(--line)}
+.tl .span{position:absolute;top:38px;height:4px;background:var(--gold)}
+.tl .m{position:absolute;top:0;transform:translateX(-50%);text-align:center;font-size:14px;font-weight:700;white-space:nowrap}
+.tl .m i{display:block;width:16px;height:16px;border-radius:50%;margin:4px auto 0;border:3px solid var(--bg)}
+.tl .m.a{top:30px}.tl .m.a i{background:var(--lapis2);margin:0 auto 4px}
+.tl .m.g i{background:var(--gold)}
+.ordr{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ordr li{display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:12px;border:1px solid var(--line)}
+.ordr li span{flex:none;font-weight:700;min-width:7ch}
+.ordr li.ok{border-color:var(--ok)}.ordr li.bad{border-color:var(--bad)}
+.score{display:flex;align-items:baseline;gap:8px;margin:6px 0}
+.score b{font-family:Cinzel,Georgia,serif;font-size:64px;line-height:1;color:var(--lapis2)}
+.sq{font-size:30px;letter-spacing:4px;margin:4px 0 12px}
+pre.share{background:var(--card);border-radius:12px;padding:12px 14px;font:15px/1.5 "Source Sans 3",sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0 0}
+.stats div{background:var(--card);border-radius:12px;padding:10px;text-align:center}
+.stats b{display:block;font-size:24px;line-height:1.1}
+.stats span{font-size:13px;color:var(--mute)}
+details.story{margin-top:20px;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+details.story summary{cursor:pointer;font-weight:700;color:var(--lapis2)}
+details.story[open] summary{margin-bottom:12px}
+.story h3{font-size:24px;margin:0 0 4px}
+.ans{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.ans li{padding:10px 12px;border-radius:12px;background:var(--card)}
+.ans li b{display:block}
+</style>
+<main class="wrap">
+  <section class="card" id="game" aria-live="polite">
+    <p class="mute">Loading today's round…</p>
+  </section>
+  <p class="tag" id="note" style="margin:10px 4px 0"></p>
+</main>
+
+<style>
+.sec{padding:40px 0 8px}
+.sec h2{font-size:clamp(24px,4.4vw,32px);margin-bottom:6px}
+.past{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.past button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600}
+.past button.done{border-color:var(--gold)}
+.season{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.season li{padding:10px 12px;border-radius:12px;border:1px solid var(--line);font-weight:600;line-height:1.3}
+.season li span{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.season li.past{opacity:.55}
+.season li.now{background:var(--lapis);border-color:var(--lapis);color:#fff}
+.season li.now span{color:var(--gold)}
+.rules{display:grid;gap:10px;margin:16px 0 0;padding:0;list-style:none}
+.rules li{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:12px;padding:12px 14px;border-radius:12px;background:var(--card)}
+.rules li b{color:var(--lapis2)}
+footer{padding:36px 0 48px;color:var(--mute);font-size:14px}
+</style>
+<section class="sec wrap" id="pastSec" hidden>
+  <h2>Missed a day?</h2>
+  <p class="mute">Play an earlier round. Gold ones you've already played on this device.</p>
+  <div class="past" id="past"></div>
+</section>
+
+<section class="sec wrap">
+  <h2>How scoring works</h2>
+  <ul class="rules">
+    <li><b>30</b><div><strong>Name the year.</strong> Just a headline: when did it happen? Within the era's margin scores 30, within twice the margin 20, within four times 10. Margins: ±100 years before 1000 BC, ±20 to AD 1, ±10 to 1500, ±5 to 1800, ±2 after.</div></li>
+    <li><b>15</b><div><strong>Who or where.</strong> A key person or place.</div></li>
+    <li><b>15</b><div><strong>Cause and effect.</strong> Why it happened, or what it led to.</div></li>
+    <li><b>20</b><div><strong>Order it.</strong> Four events, earliest first. All right scores 20; half in the right spot scores 10.</div></li>
+    <li><b>20</b><div><strong>Flashback.</strong> A question on the round from a week ago, or a few days ago in week one. It's worth the most because it's what makes things stick.</div></li>
+  </ul>
+  <p class="mute">You see the answer after each question. When you're done, the story behind the round is there if you want it. Every seventh day is a review round on the whole week.</p>
+</section>
+
+<section class="sec wrap">
+  <h2>Season 1</h2>
+  <p class="mute">One arc a week: six events in order, then a review day. If the game ever runs ahead of the weeks that have been written, it reruns earlier weeks instead of stopping.</p>
+  <ol class="season" id="season"></ol>
+</section>
+<footer class="wrap">A new round unlocks at midnight Eastern time, the same round for everyone. Your results stay on this device only.</footer>
+
+<script>
+{
+/* Round #1 is START (Eastern time). Every 7 days: six events, then a review day. */
+const START=[2026,12,18],TZ='America/New_York';
+/* The share link: the page's own address when hosted elsewhere (e.g. GitHub Pages), the claude.ai link when viewed there. */
+const LINK=/claude/i.test(location.hostname)?'https://claude.ai/artifact/Ah3QQSA64ABH5bkaFHtwcf':location.href.split('#')[0].split('?')[0];
+const THEMES=['The Fall of the Roman Republic','The Age of Exploration','The French Revolution and Napoleon','The Cold War','Classical Greece','The Rise of Islam and the Caliphates','The Mongol Empire','The American Revolution','Imperial China','Medieval Europe','The Reformation','The Industrial Revolution','World War I','The Russian Revolution','World War II','Africa\u2019s Great Kingdoms','Revolutions in the Americas','The US Civil War','Japan Transformed','The End of Empire','The Ottoman Empire','The Renaissance and the Scientific Revolution','The Ancient Near East and Egypt','India\u2019s Empires','The Space Age and the Digital Age','The End of the Cold War and After'];
+
+const WARM={theme:'Warm-up',h:'French soldiers dig up the stone that unlocks hieroglyphs',y:1799,
+who:['Who announced the decipherment of hieroglyphs in 1822?',['Jean-Fran\u00e7ois Champollion','Thomas Young','Howard Carter','Napoleon Bonaparte'],'Champollion built on Thomas Young\u2019s early work.'],
+why:['Why was the Rosetta Stone such a breakthrough?',['It carried the same decree in Greek, which scholars could already read','It listed every hieroglyph with its meaning','It was the oldest inscription in Egypt','It was signed by Cleopatra'],'Matching the known Greek against the unknown scripts gave scholars a key.'],
+ord:[['Ptolemy V\u2019s priests issue the decree',-196],['Cleopatra dies and Rome takes Egypt',-30],['French soldiers find the stone',1799],['Champollion announces the decipherment',1822]],
+fl:['Bonus: whose invasion of Egypt brought the soldiers who found it?',['Napoleon Bonaparte\u2019s','Horatio Nelson\u2019s','Muhammad Ali\u2019s','Louis XVI\u2019s'],'Napoleon invaded Egypt in 1798 with an army and more than a hundred scholars.'],
+c:'In July 1799, during Napoleon\u2019s invasion of Egypt, French soldiers rebuilding a fort near Rashid, which Europeans called Rosetta, found a dark stone slab carved in three scripts: hieroglyphs, the everyday Egyptian script called Demotic, and ancient Greek. It was a decree from 196 BC honoring the boy king Ptolemy V. Because scholars could read the Greek, the stone was a key to the rest. The British took it in 1801, and it has been in the British Museum since 1802. In 1822 Jean-Fran\u00e7ois Champollion announced that hieroglyphs mixed sound signs with picture signs, and three thousand years of Egyptian writing could be read again.'};
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function nowET(){const p=new Intl.DateTimeFormat('en-US',{timeZone:TZ,year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(new Date());const g=t=>+(p.find(x=>x.type===t)?.value||0);return{y:g('year'),m:g('month'),d:g('day'),h:g('hour'),mi:g('minute')}}
+const ET=nowET();
+const DAY=Math.round((Date.UTC(ET.y,ET.m-1,ET.d)-Date.UTC(START[0],START[1]-1,START[2]))/864e5)+1;
+const wk=d=>Math.floor((d-1)/7),dw=d=>(d-1)%7;
+const dateOf=(d,o={weekday:'long',month:'short',day:'numeric'})=>new Date(Date.UTC(START[0],START[1]-1,START[2]+d-1)).toLocaleDateString('en-US',{timeZone:'UTC',...o});
+const fy=y=>y<0?`${-y} BC`:y<1000?`AD ${y}`:`${y}`;
+const untilMidnight=()=>{const n=nowET(),left=1440-(n.h*60+n.mi);return `${Math.floor(left/60)}h ${left%60}m`};
+
+/* scoring */
+const tol=y=>y<-1000?100:y<1?20:y<1500?10:y<1800?5:2;
+const diff=(g,y)=>Math.max(0,Math.abs(g-y)-((g<0)!==(y<0)?1:0));
+const yearPts=(g,y,max)=>{const d=diff(g,y),t=tol(y);return d<=t?max:d<=2*t?Math.round(max*2/3):d<=4*t?Math.round(max/3):0};
+const orderPts=(ans,ev,max)=>{const c=ev.map((e,i)=>i).sort((a,b)=>ev[a].year-ev[b].year),k=ans.filter((v,i)=>v===c[i]).length;return k===ev.length?max:k>=Math.ceil(ev.length/2)?Math.round(max/2):0};
+function ptsOf(it,a){if(a==null)return null;if(it.type==='year')return yearPts(a,it.year,it.max);if(it.type==='mc')return a===it.answer?it.max:0;return orderPts(a,it.events,it.max)}
+const sqOf=(p,m)=>p===m?'\u{1F7E9}':p>0?'\u{1F7E8}':'\u{1F7E5}';
+const cls=(p,m)=>p===m?'full':p>0?'part':'zero';
+
+/* same shuffle for everyone, per round and question */
+function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function perm(n,seed){const r=rng(seed),p=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=Math.floor(r()*(i+1));[p[i],p[j]]=[p[j],p[i]]}return p}
+function mc(arr,seed){const[q,opts,ex]=arr,p=perm(4,seed);return{q,options:p.map(i=>opts[i]),answer:p.indexOf(0),explain:ex}}
+function itemsOf(n,r){
+  const s=n*97+13,sun=!!r.sunday;
+  const ev=perm(4,s+4).map(i=>({text:r.ord[i][0],year:r.ord[i][1]}));
+  return[
+    {type:'year',max:30,year:r.y,tag:'Name the year'},
+    {type:'mc',max:15,tag:sun?'This week':'Who or where',...mc(r.who,s+1)},
+    {type:'mc',max:15,tag:sun?'This week':'Cause and effect',...mc(r.why,s+2)},
+    {type:'order',max:20,tag:'Order it',events:ev,q:'Put these in order, earliest first.'},
+    {type:'mc',max:20,tag:'Flashback',...mc(r.fl,s+5)}];
+}
+
+/* this device's results */
+const KEY='chrono-v2';
+let store={d:{}};
+try{store=JSON.parse(localStorage.getItem(KEY))||{d:{}};store.d=store.d||{}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+
+/* rounds */
+const weeks={};
+const okQ=q=>Array.isArray(q)&&typeof q[0]==='string'&&Array.isArray(q[1])&&q[1].length===4;
+const okDay=d=>d&&typeof d.h==='string'&&Number.isInteger(d.y)&&okQ(d.who)&&okQ(d.why)&&okQ(d.fl)&&Array.isArray(d.ord)&&d.ord.length===4&&d.ord.every(e=>Array.isArray(e)&&Number.isInteger(e[1]));
+async function fetchJSON(path){try{const res=await fetch(path,{cache:'no-cache'});if(res.ok)return await res.json()}catch(e){}return null}
+async function loadWeek(w){
+  if(!(w in weeks))weeks[w]=fetchJSON(`weeks/w${String(w+1).padStart(2,'0')}.json`).then(W=>W&&Array.isArray(W.days)&&W.days.length===7&&W.days.every(okDay)?W:null);
+  return weeks[w];
+}
+let countP=null;
+/* when a week hasn't been written yet, rerun an earlier week so the game never stops */
+async function weekFor(w){
+  const W=await loadWeek(w);if(W)return{W,rerun:false,w};
+  countP=countP||fetchJSON('weeks/index.json');
+  const n=(await countP)?.weeks|0;if(n<1)return null;
+  for(let k=0;k<n;k++){const rw=(w+k)%n,R=await loadWeek(rw);if(R)return{W:R,rerun:true,w:rw}}
+  return null;
+}
+async function roundOf(d){const x=await weekFor(wk(d));const r=x?.W?.days?.[dw(d)];return r?{...r,theme:x.W.theme,rerun:x.rerun?x.w+1:0}:null}
+
+let cur=null,todayRound=null,state='loading',hotData={};
+
+/* hero, season, past */
+function renderHero(){
+  if(DAY<1){
+    $('kicker').textContent=`Season 1 starts ${dateOf(1)}`;
+    $('theme').textContent='Chrono';
+    $('sub').textContent=`Round #1 unlocks in ${1-DAY} day${1-DAY>1?'s':''}. Try the warm-up while you wait.`;
+    $('week').innerHTML='';return;
+  }
+  const w=wk(DAY);
+  $('kicker').textContent=`Round #${DAY} \u00b7 ${dateOf(DAY)}`;
+  $('theme').textContent=todayRound?(todayRound.rerun?`Rerun: ${todayRound.theme}`:todayRound.theme):(THEMES[w]||'Chrono');
+  $('sub').textContent=`Week ${w+1}${dw(DAY)===6?' \u00b7 review day':` \u00b7 event ${dw(DAY)+1} of 6`}`;
+  $('week').innerHTML=[0,1,2,3,4,5,6].map(i=>{const d=w*7+1+i,l=i===6?'Review':dateOf(d,{weekday:'short'});return `<div class="dot${store.d[d]?.done?' done':''}${d===DAY?' now':''}"><i></i>${l}</div>`}).join('');
+}
+function renderSeason(){
+  const w=DAY<1?-1:wk(DAY);
+  $('season').innerHTML=THEMES.map((t,i)=>`<li class="${i<w?'past':i===w?'now':''}"><span>Week ${i+1}</span>${esc(t)}</li>`).join('');
+}
+async function renderPast(){
+  const days=[];for(let d=DAY-1;d>=1&&days.length<14;d--)days.push(d);
+  const have=[];for(const d of days)if(await roundOf(d))have.push(d);
+  $('pastSec').hidden=!have.length;
+  $('past').innerHTML=have.map(d=>`<button data-act="past" data-d="${d}" class="${store.d[d]?.done?'done':''}">#${d} \u00b7 ${esc(dateOf(d,{weekday:'short',month:'short',day:'numeric'}))}</button>`).join('');
+}
+
+/* game */
+function startRound(n,r){
+  const saved=store.d[n];
+  cur={n,r,items:itemsOf(n,r),a:[...(saved?.a||[null,null,null,null,null])],fb:null,era:'AD',ord:[],yerr:''};
+  renderGame();
+}
+const nextIdx=()=>cur.a.findIndex(v=>v==null);
+const curIdx=()=>cur.fb!=null?cur.fb:nextIdx();
+function totals(){let s=0,sq='';cur.items.forEach((it,i)=>{const p=ptsOf(it,cur.a[i]);if(p!=null){s+=p;sq+=sqOf(p,it.max)}});return{s,sq}}
+function persist(){
+  if(!cur||cur.n<1)return;
+  const t=totals();store.d[cur.n]={a:cur.a,s:t.s,g:t.sq,done:nextIdx()<0};save();
+}
+
+function askHTML(it){
+  if(it.type==='year')return `<h2 class="big">${esc(cur.r.h)}</h2><p class="mute">What year did this happen? Closer guesses score more.</p><form class="yr" id="yf"><label class="tag" for="yr" style="flex-basis:100%">Your year</label><input id="yr" type="number" inputmode="numeric" min="1" max="5000" placeholder="Year" autocomplete="off"><div class="seg" role="group" aria-label="Era"><button type="button" data-act="era" data-v="BC" aria-pressed="${cur.era==='BC'}">BC</button><button type="button" data-act="era" data-v="AD" aria-pressed="${cur.era==='AD'}">AD</button></div><button class="btn" type="submit">Lock it in</button></form>${cur.yerr?`<p class="err">${esc(cur.yerr)}</p>`:''}`;
+  if(it.type==='mc')return `<h2 class="q">${esc(it.q)}</h2><div class="opts">${it.options.map((o,i)=>`<button class="opt" data-act="opt" data-i="${i}"><b>${'ABCD'[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>`;
+  const full=cur.ord.length===it.events.length;
+  return `<h2 class="q">${esc(it.q)}</h2><p class="mute" style="margin-top:-8px">Tap them from earliest to latest. Tap again to undo.</p><div class="opts">${it.events.map((e,i)=>{const p=cur.ord.indexOf(i);return `<button class="opt${p>=0?' on':''}" data-act="pick" data-i="${i}"><b>${p>=0?p+1:''}</b><span>${esc(e.text)}</span></button>`}).join('')}</div><div class="row"><button class="btn" data-act="ord"${full?'':' disabled'}>Lock it in</button><button class="btn ghost" data-act="clear">Clear</button></div>`;
+}
+function feedbackHTML(i){
+  const it=cur.items[i],a=cur.a[i],p=ptsOf(it,a),badge=`<span class="res ${cls(p,it.max)}">+${p} of ${it.max}</span>`;
+  const next=`<div class="row"><button class="btn" data-act="next">${i===cur.items.length-1?'See my score':'Next question'}</button></div>`;
+  const ex=it.explain?`<p>${esc(it.explain)}</p>`:'';
+  if(it.type==='year'){
+    const d=diff(a,it.year),lo=Math.min(a,it.year),hi=Math.max(a,it.year),pad=Math.max((hi-lo)*.3,tol(it.year)*2),L=lo-pad,R=hi+pad,x=v=>((v-L)/(R-L)*100).toFixed(2);
+    return `<p class="mute" style="margin:0 0 4px">${esc(cur.r.h)}</p><h2 class="big">${esc(fy(it.year))}</h2><p>${badge} You said ${esc(fy(a))}: ${d===0?'spot on.':`${d} year${d>1?'s':''} off.`}</p><div class="tl" aria-hidden="true"><div class="span" style="left:${x(lo)}%;width:${(x(hi)-x(lo)).toFixed(2)}%"></div><div class="m g" style="left:${x(a)}%">You<i></i></div><div class="m a" style="left:${x(it.year)}%"><i></i>${esc(fy(it.year))}</div></div>${next}`;
+  }
+  if(it.type==='mc')return `<h2 class="q">${esc(it.q)}</h2><div class="opts">${it.options.map((o,j)=>`<div class="opt${j===it.answer?' ok':j===a?' bad':''}"><b>${'ABCD'[j]}</b><span>${esc(o)}</span></div>`).join('')}</div><p>${badge} ${a===it.answer?'Correct.':'Not this time.'}</p>${ex}${next}`;
+  const c=it.events.map((e,j)=>j).sort((x,y)=>it.events[x].year-it.events[y].year);
+  return `<h2 class="q">The right order</h2><ol class="ordr">${c.map((ei,pos)=>`<li class="${a[pos]===ei?'ok':'bad'}"><span>${esc(fy(it.events[ei].year))}</span>${esc(it.events[ei].text)}</li>`).join('')}</ol><p>${badge} ${c.filter((v,j)=>a[j]===v).length} of 4 in the right spot.</p>${next}`;
+}
+function stats(){
+  const ds=Object.keys(store.d).map(Number).filter(d=>store.d[d]?.done&&d>=1);
+  const n=ds.length,avg=n?Math.round(ds.reduce((s,d)=>s+store.d[d].s,0)/n):0,best=n?Math.max(...ds.map(d=>store.d[d].s)):0;
+  let st=0,d=DAY;if(!store.d[d]?.done)d--;while(d>=1&&store.d[d]?.done){st++;d--}
+  return{n,avg,best,st};
+}
+function resultsHTML(){
+  const r=cur.r,t=totals(),n=cur.n,late=n>=1&&n<DAY;
+  cur.share=`Chrono #${n||'warm-up'} ${t.s}/100${late?' (played late)':''}\n${t.sq}\n${LINK}`;
+  const st=stats();
+  const ans=cur.items.map((it,i)=>{
+    let right='';
+    if(it.type==='year')right=`${esc(r.h)}: ${esc(fy(it.year))}`;
+    else if(it.type==='mc')right=`${esc(it.q)} <b>${esc(it.options[it.answer])}</b>`;
+    else right=`Order: ${it.events.slice().sort((a,b)=>a.year-b.year).map(e=>`${esc(e.text)} (${esc(fy(e.year))})`).join(' \u2192 ')}`;
+    return `<li><span class="tag">${esc(it.tag)} ${sqOf(ptsOf(it,cur.a[i]),it.max)}</span><div>${right}</div></li>`;
+  }).join('');
+  return `<div class="top"><span class="tag">${n?`Round #${n}${late?' \u00b7 played late':''}`:'Warm-up'}</span><span class="tag">${n===DAY?`Next round in ${untilMidnight()}`:n?'':'This one doesn\u2019t count'}</span></div>
+  <div class="score"><b>${t.s}</b><span class="tag">of 100</span></div><div class="sq">${t.sq}</div>
+  <pre class="share" id="share">${esc(cur.share)}</pre>
+  <div class="row"><button class="btn gold" data-act="copy">Copy my score</button>${n!==DAY&&DAY>=1?'<button class="btn ghost" data-act="today">Back to today</button>':''}</div>
+  ${n>=1?`<div class="stats"><div><b>${st.n}</b><span>Played</span></div><div><b>${st.avg}</b><span>Average</span></div><div><b>${st.best}</b><span>Best</span></div><div><b>${st.st}</b><span>Streak</span></div></div>`:''}
+  <details class="story"><summary>The story behind ${r.sunday?'this week':'today\u2019s round'} (optional, 1 min)</summary>
+  <h3>${esc(r.sunday?r.theme:r.h)}</h3><p class="tag">${r.sunday?'Week in review':esc(fy(r.y))}</p><p>${esc(r.c)}</p>
+  <ul class="ans">${ans}</ul></details>`;
+}
+function lobbyHTML(){
+  if(DAY<1)return `<span class="tag">Starts ${esc(dateOf(1))}</span><h2 class="big" style="margin:6px 0 10px">The first round drops at midnight Eastern.</h2><p>Five questions a day: name the year from a headline, then a who-or-where, a cause-and-effect, an order-it, and a flashback to an earlier round. Then copy your score into the group chat.</p><div class="row"><button class="btn gold" data-act="warm">Play the warm-up</button></div>`;
+  if(state==='loading')return `<p class="mute">Loading today\u2019s round\u2026</p>`;
+  if(!todayRound)return `<span class="tag">Round #${DAY}</span><h2 class="big" style="margin:6px 0 10px">Today\u2019s round hasn\u2019t been added yet</h2><p>New weeks of rounds get added to the game in batches, and this one isn\u2019t in yet. Earlier rounds are below if you want one.</p>`;
+  return `<span class="tag">Round #${DAY} \u00b7 ${esc(dateOf(DAY))}</span><h2 class="big" style="margin:6px 0 10px">${dw(DAY)===6?'Review day':'Today\u2019s round is ready'}</h2><p class="mute">5 questions \u00b7 about 3 minutes \u00b7 100 points. ${dw(DAY)===6?'Everything from this week, plus a flashback.':'It starts with a headline: name the year.'}</p><div class="row"><button class="btn gold" data-act="play">Play</button></div>`;
+}
+function renderGame(){
+  const g=$('game');
+  if(!cur){g.innerHTML=lobbyHTML();return}
+  const i=curIdx();
+  if(i<0){g.innerHTML=resultsHTML();return}
+  const it=cur.items[i];
+  g.innerHTML=`<div class="top"><span class="tag">${cur.n?`Round #${cur.n}`:'Warm-up'} \u00b7 ${esc(it.tag)}</span><span class="tag">${i+1} of 5</span></div>`+(cur.fb!=null?feedbackHTML(i):askHTML(it));
+}
+const focusFirst=sel=>$('game').querySelector(sel)?.focus({preventScroll:true});
+function answer(v){
+  const i=nextIdx();if(i<0)return;
+  cur.a[i]=v;cur.fb=i;cur.ord=[];cur.yerr='';cur.era='AD';
+  persist();renderGame();renderHero();focusFirst('[data-act=next]');
+  if(nextIdx()<0&&cur.n>=1)renderPast();
+}
+
+$('game').addEventListener('submit',e=>{
+  e.preventDefault();if(!cur)return;
+  const raw=($('yr')?.value||'').trim(),v=parseInt(raw,10);
+  if(!/^\d{1,4}$/.test(raw)||v<1||(cur.era==='AD'&&v>2100)){cur.yerr='Enter a year as a whole number, then pick BC or AD.';renderGame();focusFirst('#yr');return}
+  answer(cur.era==='BC'?-v:v);
+});
+async function go(n){const r=n===0?WARM:await roundOf(n);if(!r)return;startRound(n,r);$('game').scrollIntoView({block:'start',behavior:'smooth'})}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const act=b.dataset.act;
+  if(act==='play')return todayRound&&startRound(DAY,todayRound);
+  if(act==='warm')return startRound(0,WARM);
+  if(act==='past')return go(+b.dataset.d);
+  if(act==='today'){cur=null;if(todayRound&&store.d[DAY])startRound(DAY,todayRound);else renderGame();return}
+  if(!cur)return;
+  if(act==='era'){const y=$('yr')?.value;cur.era=b.dataset.v;renderGame();if($('yr'))$('yr').value=y||'';focusFirst(`[data-v=${cur.era}]`);return}
+  if(act==='opt')return answer(+b.dataset.i);
+  if(act==='pick'){const i=+b.dataset.i,p=cur.ord.indexOf(i);if(p>=0)cur.ord=cur.ord.slice(0,p);else cur.ord.push(i);renderGame();focusFirst(`[data-act=pick][data-i="${i}"]`);return}
+  if(act==='clear'){cur.ord=[];renderGame();return}
+  if(act==='ord')return answer([...cur.ord]);
+  if(act==='next'){cur.fb=null;renderGame();focusFirst('#yr,.opt,[data-act=copy]');$('game').scrollIntoView({block:'start',behavior:'smooth'});return}
+  if(act==='copy'){
+    const sel=()=>{const r=document.createRange();r.selectNodeContents($('share'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected: copy it'};
+    try{navigator.clipboard.writeText(cur.share).then(()=>{b.textContent='Copied'},sel)}catch(err){sel()}
+  }
+});
+
+async function start(data){
+  hotData=data||{};
+  window.claude?.hot?.snapshot?.(()=>cur&&cur.n===0?{warm:cur.a}:{});
+  renderSeason();renderHero();renderGame();
+  if(DAY<1){if(hotData.warm){startRound(0,WARM);cur.a=hotData.warm;renderGame()}return}
+  todayRound=await roundOf(DAY);state='ready';
+  renderHero();
+  if(todayRound&&store.d[DAY])startRound(DAY,todayRound);else renderGame();
+  renderPast();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
