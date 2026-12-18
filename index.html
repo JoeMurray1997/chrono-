@@ -207,7 +207,8 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
 const weeks={};
 const okQ=q=>Array.isArray(q)&&typeof q[0]==='string'&&Array.isArray(q[1])&&q[1].length===4;
 const okDay=d=>d&&typeof d.h==='string'&&Number.isInteger(d.y)&&okQ(d.who)&&okQ(d.why)&&okQ(d.fl)&&Array.isArray(d.ord)&&d.ord.length===4&&d.ord.every(e=>Array.isArray(e)&&Number.isInteger(e[1]));
-async function fetchJSON(path){try{const res=await fetch(path,{cache:'no-cache'});if(res.ok)return await res.json()}catch(e){}return null}
+/* looks in the weeks folder first, then next to index.html, so either upload layout works */
+async function fetchJSON(path){const E=window.CHRONO_EMBED;if(E&&path in E)return E[path];for(const p of[path,path.replace(/^weeks\//,'')]){try{const res=await fetch(p,{cache:'no-cache'});if(res.ok)return await res.json()}catch(e){}}return null}
 async function loadWeek(w){
   if(!(w in weeks))weeks[w]=fetchJSON(`weeks/w${String(w+1).padStart(2,'0')}.json`).then(W=>W&&Array.isArray(W.days)&&W.days.length===7&&W.days.every(okDay)?W:null);
   return weeks[w];
